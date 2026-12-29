@@ -48,7 +48,7 @@ export class PaintEngine {
   createSurface(w, h, ground = [0, 0, 0, 0]) { const gl = this.gl, s = this.target(w, h, [gl.RGBA16F, gl.RGBA8, gl.RG16F]); this.clear(s, ground); return s; }
   createDisplay(w, h) { const gl = this.gl; return this.target(w, h, [gl.RGBA8, gl.RGBA8], Math.floor(Math.log2(Math.max(w, h))) + 1); }
   createBrush() {
-    const gl = this.gl, b = this.target(BRUSH_RES, BRUSH_RES, [gl.RGBA16F, gl.RG16F]); this.bindTarget(b); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return b;
+    this.begin(); const gl = this.gl, b = this.target(BRUSH_RES, BRUSH_RES, [gl.RGBA16F, gl.RG16F]); this.bindTarget(b); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return b;
   }
   makeNoise(n) {
     // Tileable value noise, fixed seed so scripted paintings replay identically everywhere.
@@ -86,6 +86,8 @@ export class PaintEngine {
   /** Set GL to a known state before a batch of passes. three.js state must be reset afterwards. */
   begin() {
     this.used = true; const gl = this.gl; gl.bindVertexArray(this.vao);
+    // Work started outside the frame loop must not leave a painting surface bound: a WebXR runtime may clear whatever is bound when the next frame starts.
+    if (!this.inFrame && !this.unbinding) { this.unbinding = true; queueMicrotask(() => { this.unbinding = false; gl.bindFramebuffer(gl.FRAMEBUFFER, null); }); }
     for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.POLYGON_OFFSET_FILL]) gl.disable(c);
     gl.colorMask(true, true, true, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);

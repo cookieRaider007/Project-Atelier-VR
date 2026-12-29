@@ -9,6 +9,7 @@ import { EnvironmentManager } from '../environments/index.js';
 import { Workspace } from '../scene/workspace.js';
 import { Studio } from '../scene/studio.js';
 import { Ghost } from '../instructor/ghost.js';
+import { ScriptRunner } from '../instructor/script.js';
 import { Progress, migrateProgress } from '../academy/progress.js';
 import { Session } from '../academy/session.js';
 import { Voice } from '../academy/voice.js';
@@ -32,7 +33,7 @@ export class App {
   constructor(dom, { safe = false } = {}) {
     this.dom = dom; this.s = new Settings(loadSettings()); this.safe = safe || this.s.safeMode; if (this.safe) Object.assign(this.s, PRESETS.ultrasaver, { name: undefined, preset: 'ultrasaver', env: 'dark', smoothing: this.s.smoothing });
     this.bus = new Bus(); this.audio = new AudioEngine(this.s); this.renderer = new THREE.WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); const r = this.renderer; r.setClearColor(0x000000, 0); r.xr.enabled = true; r.xr.setReferenceSpaceType('local-floor'); r.info.autoReset = true;
-    this.scene = new THREE.Scene(); this.rig = new THREE.Group(); this.camera = new THREE.PerspectiveCamera(55, 1, 0.02, 400); this.rig.add(this.camera); this.scene.add(this.rig); this.engine = new PaintEngine(r.getContext());
+    this.projectStore = store; this.scene = new THREE.Scene(); this.rig = new THREE.Group(); this.camera = new THREE.PerspectiveCamera(55, 1, 0.02, 400); this.rig.add(this.camera); this.scene.add(this.rig); this.engine = new PaintEngine(r.getContext());
     this.env = new EnvironmentManager(r, this.scene, this.s); this.ws = new Workspace(this.s); this.scene.add(this.ws.root); this.gallery = new GalleryRoom(); this.scene.add(this.gallery.group);
     this.palette = new Painting(this.engine, { w: 800, h: 560, material: 'palette', ground: '#d8c7a6', undoMB: 0 }); this.ws.setPalettePainting(this.palette); this.studio = new Studio(this.engine, this.ws, this.s, this.bus); this.scene.add(this.studio.hold);
     this.ghost = new Ghost(this.s); this.ref = new Reference(this.ws, this.bus); this.progress = new Progress(this.bus); this.voice = new Voice(this.s, (t) => this.subtitle(t)); this.session = null; this.meta = null; this.projects = [];
@@ -152,7 +153,7 @@ export class App {
   async showWall(page) { this.wall = true; this.ws.root.visible = false; this.studio.hold.visible = false; await this.gallery.show(this.pages.sorted(), page); this.desktop.setView('gallery'); this.nav.refresh(); }
   leaveGallery() { if (!this.wall) return; this.wall = false; this.gallery.hide(); this.ws.root.visible = true; this.desktop.setView('studio'); }
   // --- time-lapse ---
-  async playTimelapse() { const list = structuredClone(this.log.list); if (!list.length) { this.toast('Paint something first. Strokes are recorded as you go.'); return; } if (this.session) await this.endSession('studio'); const { ScriptRunner } = await import('../instructor/script.js'), P = this.p, k = Math.min(1, 1024 / Math.max(P.w, P.h)); this.stopTimelapse(); const q = new Painting(this.engine, { w: Math.round(P.w * k), h: Math.round(P.h * k), material: P.materialId, ground: P.ground, relief: 0.8 }); q.shape = P.shape; this.ws.demo.setPainting(q, 0.5); this.ws.demo.group.visible = true; this.relight(); const r = new ScriptRunner(this.engine, q); r.setScript(list); r.speed = 1; this.tl = { r, q, n: list.length, speed: 8, acc: 0 }; this.desktop.setView('lesson'); this.nav.push(this.pages.timelapse); }
+  async playTimelapse() { const list = structuredClone(this.log.list); if (!list.length) { this.toast('Paint something first. Strokes are recorded as you go.'); return; } if (this.session) await this.endSession('studio'); const P = this.p, k = Math.min(1, 1024 / Math.max(P.w, P.h)); this.stopTimelapse(); const q = new Painting(this.engine, { w: Math.round(P.w * k), h: Math.round(P.h * k), material: P.materialId, ground: P.ground, relief: 0.8 }); q.shape = P.shape; this.ws.demo.setPainting(q, 0.5); this.ws.demo.group.visible = true; this.relight(); const r = new ScriptRunner(this.engine, q); r.setScript(list); r.speed = 1; this.tl = { r, q, n: list.length, speed: 8, acc: 0 }; this.desktop.setView('lesson'); this.nav.push(this.pages.timelapse); }
   stopTimelapse() { if (!this.tl) return; this.tl.r.dispose(); this.tl.q.dispose(); this.tl = null; this.ws.demo.group.visible = false; }
 
   // --- view, feedback ---
@@ -168,13 +169,14 @@ export class App {
   // --- the only loop ---
   loop(t, frame) {
     if (this.lost) return; this.running = true; const now = performance.now(), raw = now - this.last, dt = Math.min(0.1, Math.max(0.001, raw / 1000)); this.last = now;
+    this.engine.inFrame = true;
     try {
       this.engine.tick(); if (this.inXR) this.xr.update(frame, dt); else this.desktop.update(dt); const T = performance.now(); this.session?.update(dt); if (this.tl) this.tickTimelapse(dt); const g = this.session?.runner, demo = this.session?.step.k; this.ghost.update(g && !this.session.next && ['demo', 'along', 'stage'].includes(demo) ? g : null, this.s.ghostWhere === 'canvas' ? this.ws.canvas : this.ws.demo, dt); this.env.update(dt);
       if (this.s.drying !== 'wet' && this.p && !this.studio.contact) { this.dryT = (this.dryT || 0) + dt; if (this.dryT > 4) { const f = this.s.drying === 'instant' ? 1 : 1 - Math.exp(-this.dryT / (this.s.dryMinutes * 20)); this.dryT = 0; if (this.lastPaint !== this.dried || f < 1) { this.p.ageDry(f); if (f === 1) this.dried = this.lastPaint; } } }
       this.mipTick++; const m = !this.studio.contact || this.mipTick % this.s.mipEvery === 0; this.p?.update(m); this.palette.update(m); this.panel.update(); this.diag.frame(raw, performance.now() - T);
       if (!this.saving && !this.studio.contact && this.p?.revision !== this.rev && (now - this.lastPaint > 1500 || now - this.lastSave > 45000)) { if (this.worthSaving) this.autosave(); else this.rev = this.p.revision; }
     } catch (e) { this.fault(e); }
-    if (this.engine.used) { this.engine.used = false; const r = this.renderer, rt = r.getRenderTarget(); r.resetState(); r.setRenderTarget(rt); } this.renderer.render(this.scene, this.camera);
+    if (this.engine.used) { this.engine.used = false; const r = this.renderer, rt = r.getRenderTarget(); r.resetState(); r.setRenderTarget(rt); } this.renderer.render(this.scene, this.camera); this.engine.inFrame = false;
   }
   tickTimelapse(dt) { const l = this.tl; if (l.paused) return; if (l.speed >= 60) l.r.runInstant(6); else for (let i = 0; i < 3 && !l.r.done; i++) { l.r.speed = l.speed / 3 * 1.0; l.r.advance(dt); } l.q.update(true); l.acc += dt; if (l.acc > 0.5 || l.r.done !== l.was) { l.acc = 0; l.was = l.r.done; this.nav.refresh(); } }
   /** One broken feature must not take the studio down or lose the painting. */

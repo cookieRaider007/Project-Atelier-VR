@@ -8,5 +8,5 @@ self.addEventListener('install',(e)=>{e.waitUntil(caches.open(V).then((c)=>c.add
 self.addEventListener('activate',(e)=>{e.waitUntil((async()=>{const old=(await caches.keys()).filter((k)=>k.startsWith('atelier-')&&k!==V);for(const k of old)await caches.delete(k);await self.clients.claim();if(old.length)for(const c of await self.clients.matchAll())c.postMessage('updated');const c=await caches.open(V);for(const p of PICS){try{if(!(await c.match(p)))await c.add(p);}catch{}}})());});
 self.addEventListener('fetch',(e)=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
  if(r.mode==='navigate'){e.respondWith(fetch(r).then((x)=>{if(x.ok){const y=x.clone();caches.open(V).then((c)=>c.put('./',y));}return x;}).catch(()=>caches.match('./').then((x)=>x||caches.match('index.html'))));return;}
- e.respondWith(caches.match(r,{ignoreSearch:true}).then((x)=>x||fetch(r).then((y)=>{if(y.ok){const z=y.clone();caches.open(V).then((c)=>c.put(r,z));}return y;})));});
+ e.respondWith(caches.match(r,{ignoreSearch:true,ignoreVary:true}).then((x)=>x||fetch(r).then((y)=>{if(y.ok){const z=y.clone();caches.open(V).then((c)=>c.put(r,z));}return y;})));});
 `); console.log(`sw.js: ${core.length} core files, ${pics.length} pictures, version ${v}`);

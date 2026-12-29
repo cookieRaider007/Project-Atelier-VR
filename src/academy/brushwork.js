@@ -3,7 +3,7 @@
 export const rng = (seed) => { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 export function lerpMix(a, b, t) { const n = (m) => { const s = Object.values(m).reduce((x, y) => x + y, 0); return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v / s])); }; const A = n(a), B = n(b), o = {}; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) { const v = (A[k] || 0) * (1 - t) + (B[k] || 0) * t; if (v > 0.002) o[k] = +v.toFixed(3); } return o; }
-/** Colour along [[position, recipe], ...]. */
+/** Color along [[position, recipe], ...]. */
 export function ramp(stops, t) { if (t <= stops[0][0]) return stops[0][1]; for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return lerpMix(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0])); return stops[stops.length - 1][1]; }
 
 export const stroke = (tool, size, mix, pts, o = {}) => ({ t: 'stroke', tool, size, mix, pts: pts.map((p) => p.map((v) => +v.toFixed(4))), ...o });

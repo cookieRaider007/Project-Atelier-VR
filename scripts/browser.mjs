@@ -10,5 +10,6 @@ export async function open({ built = false, path = '/', width = 1280, height = 8
   const page = await browser.newPage({ viewport: { width, height }, hasTouch }); const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.stack || e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url + path); page.setDefaultTimeout(180000);
-  return { page, errors, url, close: async () => { await browser.close(); await (server.close ? server.close() : new Promise((r) => server.httpServer.close(r))); } };
+  let up = true; const stop = async () => { if (!up) return; up = false; server.httpServer?.closeAllConnections?.(); await (server.close ? server.close() : new Promise((r) => server.httpServer.close(r))); };
+  return { page, errors, url, stop, close: async () => { await browser.close(); await stop(); } };
 }
