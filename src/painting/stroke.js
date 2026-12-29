@@ -28,7 +28,7 @@ export class StrokeDriver {
   /** s: {x,y px, p, angle rad, tiltU, lean 0..1, leanDir} */
   sample(s, dt = 0.016) {
     if (!this.active) return; const q = this.prev;
-    if (!q) { this.prev = { ...s, mx: s.x, my: s.y }; this.emit(s, 0.35, [0, 0]); return; }
+    if (!q) { this.prev = { ...s, mx: s.x, my: s.y }; this.emit(s, Math.max(1, s.sizePx * this.tool.ratio * 0.3), [0, 0]); return; }
     const mid = { x: (q.x + s.x) / 2, y: (q.y + s.y) / 2 }, a = { x: q.mx, y: q.my }, c = { x: q.x, y: q.y };
     const L = Math.hypot(c.x - a.x, c.y - a.y) + Math.hypot(mid.x - c.x, mid.y - c.y);
     const sizePx = s.sizePx, f0 = footprint(this.tool, sizePx, q.p, q.lean || 0); let step = Math.max(0.75, Math.min(f0[0], f0[1]) * 2 * this.tool.spacing * (this.tool.ratio < 0.9 ? 1.5 : 1));

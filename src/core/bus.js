@@ -1,0 +1,1 @@
+export class Bus { constructor() { this.m = new Map(); } on(k, f) { if (!this.m.has(k)) this.m.set(k, new Set()); this.m.get(k).add(f); return () => this.m.get(k).delete(f); } emit(k, v) { this.m.get(k)?.forEach((f) => f(v)); this.m.get('*')?.forEach((f) => f(k, v)); } }

@@ -125,6 +125,8 @@ layout(location=0) out vec4 oP; layout(location=1) out vec4 oV;
 void main(){ ivec2 ip=ivec2(gl_FragCoord.xy); vec2 uv=gl_FragCoord.xy/64.; vec4 P=texelFetch(uP,ip,0)*uF.x; float v=texelFetch(uV,ip,0).r*uF.x;
  float n=texture(uNoise,uv*1.3+.2).r; float add=uF.y*(1.-uF.w*n); vec4 pg=mix(uPig,uPig2,uF.z*smoothstep(.42,.58,uv.x+(n-.5)*.12)); oP=P+pg*add; oV=vec4(v+add,0.,0.,1.); }`,
 
+  brushStat: HEAD + KM + `uniform sampler2D uP,uV; uniform float uCap; out vec4 o; void main(){ vec4 p=vec4(0.); float v=0.; ivec2 b=ivec2(gl_FragCoord.xy)*8; for(int j=0;j<8;j++) for(int i=0;i<8;i++){ p+=texelFetch(uP,b+ivec2(i,j),0); v+=texelFetch(uV,b+ivec2(i,j),0).r; } v/=64.; p/=64.; o=vec4(v>1e-4?pow(kmInf(p/max(v,1e-4)),vec3(1./2.2)):vec3(0.),clamp(v/uCap,0.,1.)); }`,
+
   // Squeeze a tube: a swirled dome of paint.
   blob: HEAD + `uniform sampler2D sA,sB,sC; uniform vec2 uOrg,uC; uniform float uR,uH,uSeed; uniform vec4 uPig;
 layout(location=0) out vec4 oA; layout(location=1) out vec4 oB; layout(location=2) out vec4 oC;

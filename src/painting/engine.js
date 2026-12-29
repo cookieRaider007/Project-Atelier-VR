@@ -128,6 +128,13 @@ export class PaintEngine {
     const t = this.brushTmp; this.run('brushFill', t, [0, 0, BRUSH_RES, BRUSH_RES], { uP: brush.tex[0], uV: brush.tex[1], uNoise: this.noise, uPig: pig, uPig2: pig2 || pig, uF: [keep, add, split, streak] });
     this.brushTmp = { ...t, tex: brush.tex, fbo: brush.fbo }; brush.tex = t.tex; brush.fbo = t.fbo;
   }
+  /** Copy one brush load into another. */
+  copyBrush(from, to) { this.run('brushFill', to, [0, 0, BRUSH_RES, BRUSH_RES], { uP: from.tex[0], uV: from.tex[1], uNoise: this.noise, uPig: [0, 0, 0, 0], uPig2: [0, 0, 0, 0], uF: [1, 0, 0, 0] }); }
+  /** Average colour and fill level of a brush, read without blocking. */
+  async readBrush(brush, cap) {
+    this.run('brushStat', this.statT, [0, 0, 8, 8], { uP: brush.tex[0], uV: brush.tex[1], uCap: cap }); const d = await this.read(this.statT, 0, 0, 8, 8); let n = 0, c = [0, 0, 0], v = 0;
+    for (let i = 0; i < 64; i++) { const a = d[i * 4 + 3]; v += a; if (a > 2) { n += a; for (let k = 0; k < 3; k++) c[k] += d[i * 4 + k] * a; } } return { load: v / 64 / 255, rgb: n ? c.map((x) => Math.round(x / n)) : null };
+  }
   region(s, x0, y0, x1, y1) { x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(s.w, Math.ceil(x1)); y1 = Math.min(s.h, Math.ceil(y1)); return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null; }
   /** Run a shader that reads and rewrites a region of s, in scratch-sized pieces. */
   rewrite(name, s, rect, uniforms) {

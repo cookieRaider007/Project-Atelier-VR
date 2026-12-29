@@ -1,0 +1,58 @@
+import * as THREE from 'three';
+import * as M from './models.js';
+import { TOOLS } from '../brushes/brushes.js';
+import { PIGMENTS } from '../pigments/pigments.js';
+
+/** Material that lights a Painting by its own neutral lamp, independent of the room. */
+export function paintMaterial({ round = false } = {}) {
+  return new THREE.ShaderMaterial({ uniforms: { tC: { value: null }, tN: { value: null }, uL: { value: new THREE.Vector3(-0.5, 0.6, 0.6).normalize() }, uLC: { value: new THREE.Color(1, 1, 1) }, uK: { value: 1 }, uRefl: { value: 1 }, uFlip: { value: 0 }, uRound: { value: round ? 1 : 0 }, uPal: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vE; uniform float uFlip; void main(){ vUv=uFlip>.5?vec2(1.-uv.x,uv.y):uv; vec4 w=modelMatrix*vec4(position,1.); vec3 e=cameraPosition-w.xyz; vE=vec3(dot(e,normalize(modelMatrix[0].xyz)),dot(e,normalize(modelMatrix[1].xyz)),dot(e,normalize(modelMatrix[2].xyz))); gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `uniform sampler2D tC,tN; uniform vec3 uL,uLC; uniform float uK,uRefl,uRound,uFlip; varying vec2 vUv; varying vec3 vE;
+void main(){ if(uRound>.5&&length(vUv-.5)>.5) discard; vec3 a=pow(texture2D(tC,vUv).rgb,vec3(2.2)); vec4 t=texture2D(tN,vUv); vec2 q=(t.xy-.5019)*2.4; if(uFlip>.5) q.x=-q.x; vec3 n=normalize(vec3(q,1.)),v=normalize(vE),h=normalize(uL+v);
+ float d=max(0.,dot(n,uL))/max(.2,uL.z); float g=t.z; float r=mix(.62,.3,g); float a2=r*r*r*r; float nh=max(0.,dot(n,h)); float D=a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.)); float F=.04+.96*pow(1.-max(0.,dot(h,v)),5.); float s=min(D*F*.25,1.5)*max(0.,n.z)*uRefl*(.35+.65*g);
+ gl_FragColor=vec4((a*(.42+.58*d)+s)*uLC*uK,1.);\n#include <colorspace_fragment>\n}` });
+}
+export const roundedShape = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+const fitUv = (g, w, h) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); return g; };
+
+/** A framed stretch of canvas showing one Painting. Local +Z faces the painter. */
+export class Board {
+  constructor({ edge = '#e9e3d5' } = {}) { this.group = new THREE.Group(); this.mat = paintMaterial(); this.face = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat); this.edgeColor = edge; this.group.add(this.face); this.ext = null; }
+  setPainting(p, phys) {
+    this.p = p; this.ext?.forEach((t) => t.dispose()); this.ext = p.display.tex.map((t) => { const e = new THREE.ExternalTexture(t); e.needsUpdate = true; return e; }); this.mat.uniforms.tC.value = this.ext[0]; this.mat.uniforms.tN.value = this.ext[1]; this.resize(phys);
+  }
+  /** phys = longest side in metres. */
+  resize(phys) { const p = this.p, a = p.w / p.h; this.phys = phys; this.w = a >= 1 ? phys : phys * a; this.h = a >= 1 ? phys / a : phys; const round = p.shape === 'round'; this.mat.uniforms.uRound.value = round ? 1 : 0; this.face.scale.set(this.w, this.h, 1); if (this.edge) { this.group.remove(this.edge); this.edge.geometry.dispose(); this.edge.material.dispose(); } const g = round ? new THREE.CylinderGeometry(this.w / 2, this.w / 2, 0.018, 48).rotateX(Math.PI / 2) : new THREE.BoxGeometry(this.w, this.h, 0.018); g.translate(0, 0, -0.0095); const c = new THREE.Color(this.edgeColor), n = g.attributes.position.count, a3 = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a3, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a3, 3)); this.edge = new THREE.Mesh(g, M.propMat({ spec: 0.02 })); this.group.add(this.edge); this.pxPerM = p.w / this.w; }
+  /** Local point (metres) to surface pixels, honouring mirror view. */
+  toPx(l) { let x = l.x / this.w + 0.5; if (this.mat.uniforms.uFlip.value) x = 1 - x; return { x: x * this.p.w, y: (l.y / this.h + 0.5) * this.p.h }; }
+  inside(l, m = 0) { return this.p.shape === 'round' ? Math.hypot(l.x, l.y) < this.w / 2 + m : Math.abs(l.x) < this.w / 2 + m && Math.abs(l.y) < this.h / 2 + m; }
+}
+
+export class Workspace {
+  constructor(settings) {
+    this.s = settings; this.root = new THREE.Group();
+    this.easel = new THREE.Group(); this.stand = M.buildEasel(); this.easel.add(this.stand); this.canvas = new Board(); this.mount = new THREE.Group(); this.mount.add(this.canvas.group); this.easel.add(this.mount); this.root.add(this.easel);
+    this.desk = new THREE.Group(); this.table = M.buildDesk(); this.desk.add(this.table); this.tubes = M.buildTubes(); this.tubes.position.set(-0.36, 0.0, 0.0); this.desk.add(this.tubes); this.rack = M.buildRack(TOOLS, settings.brushDetail); this.rack.position.set(0.36, 0, -0.1); this.desk.add(this.rack);
+    this.jar = M.buildJar(); this.jar.position.set(0.44, 0, 0.09); this.cloth = M.buildCloth(); this.cloth.position.set(0.32, 0, 0.1); this.medium = M.buildMedium(); this.medium.position.set(0.24, 0, 0.02); this.desk.add(this.jar, this.cloth, this.medium); this.root.add(this.desk);
+    const pw = 0.4, ph = 0.28; this.palette = new THREE.Group(); this.palMat = paintMaterial(); const shp = roundedShape(pw, ph, 0.07); this.palFace = new THREE.Mesh(fitUv(new THREE.ShapeGeometry(shp, 10), pw, ph), this.palMat); const rim = new THREE.ExtrudeGeometry(roundedShape(pw + 0.012, ph + 0.012, 0.075), { depth: 0.006, bevelEnabled: false, curveSegments: 10 }); rim.translate(0, 0, -0.0068); const c = new THREE.Color('#a06d3d'), a = new Float32Array(rim.attributes.position.count * 3); for (let i = 0; i < a.length / 3; i++) c.toArray(a, i * 3); rim.setAttribute('color', new THREE.BufferAttribute(a, 3)); this.palBack = new THREE.Mesh(rim, M.propMat({ spec: 0.2 })); this.palette.add(this.palFace, this.palBack); this.palW = pw; this.palH = ph; this.root.add(this.palette);
+    this.ref = this.makeRef(); this.root.add(this.ref.group); this.proj = this.overlay(4); this.guide = this.overlay(5); this.grid = this.overlay(6); this.demo = new Board({ edge: '#d8cdb5' }); this.demo.group.visible = false; this.root.add(this.demo.group); this.panelAnchor = new THREE.Object3D(); this.root.add(this.panelAnchor); this.reset();
+  }
+  overlay(o) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o })); m.position.z = 0.0004 + o * 0.00015; m.renderOrder = o; m.visible = false; this.canvas.group.add(m); return m; }
+  makeRef() { const group = new THREE.Group(), mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { t: { value: null }, uA: { value: 1 }, uB: { value: 1 }, uC: { value: 1 }, uG: { value: 0 }, uE: { value: 0 }, uM: { value: 0 }, uGrid: { value: 0 }, uCrop: { value: new THREE.Vector4(0, 0, 1, 1) }, uPx: { value: new THREE.Vector2(1 / 512, 1 / 512) } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `uniform sampler2D t; uniform float uA,uB,uC,uG,uE,uM,uGrid; uniform vec4 uCrop; uniform vec2 uPx; varying vec2 v; float L(vec2 p){ return dot(texture2D(t,p).rgb,vec3(.3,.59,.11)); }
+void main(){ vec2 u=v; if(uM>.5) u.x=1.-u.x; u=uCrop.xy+u*(uCrop.zw-uCrop.xy); vec4 c=texture2D(t,u); c.rgb=clamp((c.rgb-.5)*uC+.5,0.,1.)*uB; if(uG>.5) c.rgb=vec3(dot(c.rgb,vec3(.3,.59,.11))); float a=uA; if(uE>.5){ vec2 d=uPx*1.5; float gx=L(u+vec2(d.x,0.))-L(u-vec2(d.x,0.)),gy=L(u+vec2(0.,d.y))-L(u-vec2(0.,d.y)); float e=smoothstep(.05,.22,length(vec2(gx,gy))); a*=e; c.rgb=vec3(.1,.12,.3); } if(uGrid>.5){ vec2 g=abs(fract(v*uGrid)-.5); float k=step(.492,max(g.x,g.y)); c.rgb=mix(c.rgb,vec3(.95,.3,.2),k*.8); a=max(a,k*.8*step(.01,uA)); } gl_FragColor=vec4(pow(c.rgb,vec3(2.2)),a);\n#include <colorspace_fragment>\n}` }); const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); group.add(mesh); group.visible = false; return { group, mesh, mat, size: 0.42, aspect: 1 }; }
+  setPalettePainting(p) { this.palP = p; this.palExt?.forEach((t) => t.dispose()); this.palExt = p.display.tex.map((t) => { const e = new THREE.ExternalTexture(t); e.needsUpdate = true; return e; }); this.palMat.uniforms.tC.value = this.palExt[0]; this.palMat.uniforms.tN.value = this.palExt[1]; }
+  reset(lefty = this.s.hand === 'left') {
+    const k = lefty ? -1 : 1; this.easel.position.set(0, 0, -0.62); this.easel.rotation.set(0, 0, 0); this.easel.scale.setScalar(1); this.mount.position.set(0, 1.14, 0.06); this.mount.rotation.set(-0.13, 0, 0); this.canvas.group.rotation.set(0, 0, 0); this.desk.position.set(0, 0.76, -0.33); this.desk.rotation.set(0, 0, 0);
+    this.tubes.position.x = -0.37 * k; this.rack.position.x = 0.33 * k; this.jar.position.x = 0.46 * k; this.cloth.position.x = 0.35 * k; this.medium.position.x = 0.25 * k; this.palette.scale.setScalar(this.s.paletteSize); this.palette.position.set(0, 0.8, -0.27); this.palette.rotation.set(-1.02, 0, 0); this.ref.group.position.set(-0.68 * k, 1.2, -0.5); this.ref.group.rotation.set(0, 0.62 * k, 0); this.demo.group.position.set(-0.66 * k, 1.15, -0.52); this.demo.group.rotation.set(-0.08, 0.55 * k, 0); this.panelAnchor.position.set(0.66 * k, 1.2, -0.46); this.panelAnchor.rotation.set(0, -0.62 * k, 0); this.layoutChanged = true;
+  }
+  state() { const f = (o) => [...o.position.toArray(), ...o.quaternion.toArray(), o.scale.x]; return { v: 1, easel: f(this.easel), mount: f(this.mount), canvas: f(this.canvas.group), desk: f(this.desk), palette: f(this.palette), ref: f(this.ref.group), panel: f(this.panelAnchor) }; }
+  restore(s) { if (!s || s.v !== 1) return; const g = (o, a) => { if (!a || a.some((v) => !Number.isFinite(v))) return; o.position.fromArray(a); o.quaternion.fromArray(a, 3); o.scale.setScalar(a[7]); }; g(this.easel, s.easel); g(this.mount, s.mount); g(this.canvas.group, s.canvas); g(this.desk, s.desk); g(this.palette, s.palette); g(this.ref.group, s.ref); g(this.panelAnchor, s.panel); }
+  resizeCanvas(phys) { this.canvas.resize(phys); if (this.clamps) { this.mount.remove(this.clamps); this.clamps.geometry.dispose(); this.clamps.material.dispose(); } this.clamps = M.buildClamps(this.canvas.w, this.canvas.h); this.mount.add(this.clamps); for (const o of [this.guide, this.grid]) o.scale.set(this.canvas.w, this.canvas.h, 1); this.placeProjection?.(); }
+  light(s, env) {
+    const a = THREE.MathUtils.degToRad(s.lightAngle), e = THREE.MathUtils.degToRad(s.lightHeight), L = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), t = s.lightTemp, col = [1 + 0.16 * t, 1 + 0.02 * t, 1 - 0.28 * t]; // t = 0 is neutral and colour accurate
+    for (const [m, o] of [[this.canvas.mat, this.canvas.group], [this.demo.mat, this.demo.group], [this.palMat, this.palette]]) { const q = o.getWorldQuaternion(new THREE.Quaternion()).invert(), l = L.clone().applyQuaternion(q); l.z = Math.max(0.28, l.z); m.uniforms.uL.value.copy(l.normalize()); m.uniforms.uLC.value.setRGB(...col); m.uniforms.uK.value = s.canvasLight; m.uniforms.uRefl.value = s.reducedFx ? 0.3 : s.reflections; }
+    const d = env === null ? 0.7 : 0.25 + 0.75 * Math.min(1.1, env); M.propLight.uAmb.value.setRGB(0.42 * d + 0.08, 0.42 * d + 0.08, 0.45 * d + 0.08); M.propLight.uKey.value.setRGB(0.75 * d + 0.08, 0.71 * d + 0.07, 0.64 * d + 0.06);
+  }
+  tubeWorld(i, v = new THREE.Vector3()) { return v.copy(this.tubes.userData.spots[i]).add(new THREE.Vector3(0, 0.035, 0.015)).applyMatrix4(this.tubes.matrixWorld); }
+  get pigments() { return PIGMENTS; }
+}
