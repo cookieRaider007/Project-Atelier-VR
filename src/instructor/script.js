@@ -1,6 +1,7 @@
 import { TOOL } from '../brushes/brushes.js';
 import { StrokeDriver, capacity } from '../painting/stroke.js';
-import { mix } from '../pigments/pigments.js';
+import { mix as mixOf, paintFromHex } from '../pigments/pigments.js';
+const mix = (m) => (typeof m === 'string' ? paintFromHex(m) : mixOf(m));
 
 /*
  A painting script is a list of plain commands in canvas-relative units (x, y from the top left in
@@ -32,7 +33,7 @@ export class ScriptRunner {
     if (!c.keep) this.e.fillBrush(this.brush, { keep: 0, add: c.mix && T.mode < 2 ? cap * (c.load ?? 0.9) : 0, pig: c.mix ? mix(c.mix) : [0, 0, 0, 0], pig2: c.mix2 ? mix(c.mix2) : null, split: c.mix2 ? 1 : 0 });
     const W = this.p.w, H = this.p.h, path = smoothPath(c.pts, c.pts.length > 12 ? 3 : 12).map(([x, y, p]) => [x * W, (1 - y) * H, (p ?? 1) * (c.p ?? 0.5)]);
     let len = 0; const at = [0]; for (let i = 1; i < path.length; i++) at.push((len += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])));
-    this.cur = { c, T, path, at, len, size: (c.size ?? 0.04) * W, dur: Math.max(0.25, len / W / (c.speed ?? 0.35)), ang: 0 };
+    this.cur = { c, T, path, at, len, size: (c.size ?? 0.04) * W, dur: Math.max(0.25, len / W / (c.speed ?? 0.35)), ang: 0 }; this.strokeNo = (this.strokeNo || 0) + 1;
   }
   angleAt(i) {
     const { c, path } = this.cur; if (c.ang !== undefined) return (c.ang * Math.PI) / 180;

@@ -85,7 +85,7 @@ export class PaintEngine {
   }
   /** Set GL to a known state before a batch of passes. three.js state must be reset afterwards. */
   begin() {
-    const gl = this.gl; gl.bindVertexArray(this.vao);
+    this.used = true; const gl = this.gl; gl.bindVertexArray(this.vao);
     for (const c of [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.SAMPLE_ALPHA_TO_COVERAGE, gl.POLYGON_OFFSET_FILL]) gl.disable(c);
     gl.colorMask(true, true, true, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);

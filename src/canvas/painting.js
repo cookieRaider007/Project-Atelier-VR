@@ -87,7 +87,7 @@ export class Painting {
     this.endEdit({ label: 'Merge layers', layer: low, undo: () => this.insert(up, i), redo: () => { this.remove(up); this.activeIndex = i - 1; }, drop: () => { if (!this.layers.includes(up)) this.e.free(up.surface); } }); return true;
   }
   setLayer(l, props) { Object.assign(l, props); this.dirty = [0, 0, this.w, this.h]; this.revision++; }
-  dry(all = true) { for (const l of all ? this.layers : [this.active]) { this.activeIndex = this.layers.indexOf(l); this.beginEdit('Dry paint'); this.touch(0, 0, this.w, this.h); this.e.begin(); this.e.dry(l.surface); this.markAll(l); this.endEdit(); } }
+  dry(all = true) { const keep = this.activeIndex; for (const l of all ? this.layers : [this.active]) { this.activeIndex = this.layers.indexOf(l); this.beginEdit('Dry paint'); this.touch(0, 0, this.w, this.h); this.e.begin(); this.e.dry(l.surface); this.markAll(l); this.endEdit(); } this.activeIndex = keep; }
   /** Slow drying: not an undo step, called every few seconds. */
   ageDry(f) { this.e.begin(); for (const l of this.layers) { this.e.dry(l.surface, f); this.markAll(l); } }
   clearLayer(l = this.active) { this.beginEdit('Clear layer'); this.touch(0, 0, this.w, this.h); this.e.clear(l.surface, l.ground); this.markAll(l); this.endEdit(); }

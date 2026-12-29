@@ -14,7 +14,7 @@ export const DEFAULTS = {
   hand: 'right', pressureMode: 'both', pressureCurve: 1, triggerSens: 1, depthMM: 14, haptics: 0.6, brushTilt: 0, brushOffset: 0, smoothing: 0.4, paletteAttach: true, paletteSize: 1, stickStep: 1,
   map: { undo: 'x', redo: 'y', confirm: 'a', cancel: 'b' }, gestureGap: 650, gestureSens: 1, menuHand: 'left',
   voice: true, voiceName: '', voiceRate: 0.92, volMaster: 0.8, volEnv: 0.6, volTools: 0.6, volVoice: 0.9, volUi: 0.5, subtitles: true, textSize: 1, contrast: false, reducedMotion: false, reducedFx: false,
-  guides: true, ghostAlpha: 0.55, ghostShow: 'hand', ghostSpeed: 1, freeLearning: false, scoring: true, workspace: null, assistProgress: true
+  guides: true, ghostAlpha: 0.55, ghostShow: 'hand', ghostSpeed: 1, ghostWhere: 'board', freeLearning: false, scoring: true, workspace: null, assistProgress: true
 };
 export class Settings {
   constructor(saved = {}) { Object.assign(this, structuredClone(DEFAULTS), saved, { map: { ...DEFAULTS.map, ...(saved.map || {}) } }); this._subs = new Set(); }

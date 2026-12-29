@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Atelier VR</title>
+<meta name="description" content="A realistic oil painting studio and painting academy for Meta Quest 3 and the browser.">
+<meta name="theme-color" content="#222325">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+</head>
+<body>
+<canvas id="view" aria-label="Painting studio. Drag on the canvas to paint."></canvas>
+<aside id="panel" aria-label="Menu"></aside>
+<div id="bar" role="toolbar" aria-label="Painting tools"></div>
+<div id="tip" aria-hidden="true"></div>
+<div id="sub" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<div id="fps" hidden></div>
+<div id="boot"><h1>Atelier VR</h1><p>Opening your studio</p></div>
+<noscript>Atelier VR needs JavaScript.</noscript>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
