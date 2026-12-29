@@ -16,7 +16,7 @@ export const lathe = (pts, hex, n = 12, x = 0, y = 0, z = 0) => { const g = new 
 const WOOD = '#9c6b40', DARKW = '#6d4629';
 export function buildEasel() { const g = merge([box(0.035, 1.75, 0.03, -0.2, 0.86, -0.06, WOOD, -0.1), box(0.035, 1.75, 0.03, 0.2, 0.86, -0.06, WOOD, -0.1), box(0.03, 1.55, 0.03, 0, 0.72, -0.42, DARKW, 0.33), box(0.44, 0.035, 0.03, 0, 0.35, -0.02, DARKW), box(0.44, 0.03, 0.03, 0, 1.52, -0.13, DARKW), lathe([[0, 0], [0.012, 0], [0.018, 0.012], [0, 0.02]], '#b98d3f', 10, 0.2, 0.62, 0)]); return new THREE.Mesh(g, propMat({ spec: 0.12 })); }
 /** Canvas ledge and top clamp, which move with the canvas. */
-export function buildClamps(w, h) { return new THREE.Mesh(merge([box(Math.min(w + 0.06, 0.7), 0.022, 0.05, 0, -h / 2 - 0.012, 0, WOOD), box(0.05, 0.03, 0.045, 0, h / 2 + 0.012, 0, DARKW), box(0.03, 0.08, 0.02, 0, h / 2 + 0.02, -0.03, DARKW), box(0.03, 0.08, 0.02, 0, -h / 2 - 0.02, -0.03, DARKW)]), propMat({ spec: 0.12 })); }
+export function buildClamps(w, h) { return new THREE.Mesh(merge([box(Math.min(w + 0.06, 0.7), 0.022, 0.05, 0, -h / 2 - 0.012, 0, WOOD), box(0.05, 0.03, 0.045, 0, h / 2 + 0.012, 0, DARKW), box(0.03, 0.08, 0.02, 0, h / 2 + 0.042, -0.03, DARKW), box(0.03, 0.08, 0.02, 0, -h / 2 - 0.042, -0.03, DARKW)]), propMat({ spec: 0.12 })); }
 export function buildDesk() { return new THREE.Mesh(merge([box(1.12, 0.026, 0.42, 0.02, -0.02, 0, '#7f5636'), box(1.08, 0.05, 0.02, 0.02, -0.055, 0.19, DARKW), ...[[-0.5, -0.17], [0.54, -0.17], [-0.5, 0.17], [0.54, 0.17]].map(([x, z]) => box(0.035, 0.7, 0.035, x, -0.38, z, DARKW))]), propMat({ spec: 0.15 })); }
 export function buildTubes() {
   // 24 tubes, one draw call; caps show the masstone.
