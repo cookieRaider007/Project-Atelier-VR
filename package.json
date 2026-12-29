@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:browser": "node tests/browser/run.mjs",
     "bake": "node scripts/bake-references.mjs",
-    "validate": "node scripts/validate-assets.mjs"
+    "validate": "node scripts/validate-assets.mjs",
+    "package": "node scripts/package.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",

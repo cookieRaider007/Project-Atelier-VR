@@ -1,0 +1,5 @@
+// Makes release/AtelierVR-v<version>-Source.zip (tracked files) and -Web.zip (the built site).
+import { execFileSync } from 'node:child_process'; import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs'; import { zipSync } from 'fflate';
+if (!existsSync('dist/sw.js')) throw new Error('Run npm run build first.'); const v = JSON.parse(readFileSync('package.json', 'utf8')).version, out = `release/AtelierVR-v${v}`; mkdirSync('release', { recursive: true });
+execFileSync('git', ['archive', '--format=zip', `--prefix=AtelierVR-v${v}/`, '-o', `${out}-Source.zip`, 'HEAD']); const files = {}; const walk = (d) => { for (const f of readdirSync(d)) { const p = `${d}/${f}`; if (statSync(p).isDirectory()) walk(p); else files[p.slice(5)] = new Uint8Array(readFileSync(p)); } }; walk('dist'); writeFileSync(`${out}-Web.zip`, zipSync(files, { level: 6 }));
+for (const k of ['Source', 'Web']) console.log(`${out}-${k}.zip ${(statSync(`${out}-${k}.zip`).size / 1e6).toFixed(1)} MB`);
