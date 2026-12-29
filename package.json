@@ -1,0 +1,30 @@
+{
+  "name": "atelier-vr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Immersive oil painting studio and academy for Meta Quest 3 and the browser",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-sw.mjs",
+    "preview": "vite preview",
+    "lint": "eslint src tests scripts",
+    "test": "vitest run",
+    "test:browser": "node tests/browser/run.mjs",
+    "bake": "node scripts/bake-references.mjs",
+    "validate": "node scripts/validate-assets.mjs"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "iwer": "^2.10.0",
+    "playwright-core": "^1.66.1",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
