@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { inkOn } from './nav.js';
-const W = 640, PAD = 26, SANS = 'system-ui, "Segoe UI", Roboto, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
+const W = 640, PAD = 26, SANS = 'system-ui, "Segoe UI", Roboto, sans-serif', SERIF = SANS;
 const imgs = new Map();
 function image(src, done) { if (!src) return null; if (src instanceof HTMLCanvasElement) return src; if (imgs.has(src)) return imgs.get(src).ok ? imgs.get(src).im : null; const im = new Image(), rec = { im, ok: false }; imgs.set(src, rec); if (imgs.size > 60) imgs.delete(imgs.keys().next().value); im.onload = () => { rec.ok = true; done(); }; im.src = src instanceof Blob ? URL.createObjectURL(src) : src; return null; }
 

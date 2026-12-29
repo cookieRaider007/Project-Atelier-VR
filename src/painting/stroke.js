@@ -43,7 +43,7 @@ export class StrokeDriver {
       }
       this.carry = L - (d - step); this.length += L; this.idle = 0;
     }
-    if (L < 0.3) { this.idle += dt; if (this.idle > 0.05) { this.idle = 0; this.emit(s, step * 0.4, [0, 0]); } } // resting contact keeps soaking or loading slowly
+    if (L < 0.3) { this.idle += dt; if (this.idle > 0.14) { this.idle = 0.08; this.emit(s, step * 0.15, [0, 0]); } } // resting contact keeps soaking or loading slowly
     this.prev = { ...s, mx: mid.x, my: mid.y };
   }
   end() {
@@ -58,7 +58,7 @@ export class StrokeDriver {
     if (t.mode >= 2) rate[1] = 1 - (1 - t.pick) ** Math.min(1, step / (half[1] * 2) * 2);
     const M = P.material, base = {
       half, press: [s.p, s.tiltU || 0, t.reach ?? 1.4, t.grain * M.tooth], shape: [KIND[t.kind], t.clumps, t.soft, this.shapeSeed], rate, bris: [t.vary, t.density * 0.045, cap, t.dryness * (1.15 - t.wet * 0.5)],
-      knife: [t.mode, (0.12 + 1.5 * (1 - s.p)) * t.h0, 3.5 * t.h0 * (o.impasto ?? 1), t.level || 0], spread: t.spread, ink: [...this.ink.slice(0, 3), t.opacity * Math.min(1, 0.25 + s.p)], ground: P.activeGround, grainTex: this.e.grain(M.kind), grainScale: P.grainScale, sel: P.selection?.px, selKind: P.selection?.kind || 0
+      knife: [t.mode, (0.12 + 1.5 * (1 - s.p)) * t.h0, 3.5 * t.h0 * (o.impasto ?? 1), t.level || 0], spread: t.spread, fill: M.kind === 6 && (t.mode === 1 || (t.mode === 0 && t.smear < 0.5)) ? 1 : 0, ink: [...this.ink.slice(0, 3), t.opacity * Math.min(1, 0.25 + s.p)], ground: P.activeGround, grainTex: this.e.grain(M.kind), grainScale: P.grainScale, sel: P.selection?.px, selKind: P.selection?.kind || 0
     };
     if (t.mode === 0) base.rate[0] *= t.opacity;
     const go = (x, y, a, m) => { const r = { ...base, x, y, ax: [Math.cos(a), Math.sin(a)], move: m }; const R = Math.hypot(half[0], half[1]) + 2; P.touch(x - R, y - R, x + R, y + R); const hit = this.e.dab(P.active.surface, this.brush, r); if (hit) P.mark(hit); };

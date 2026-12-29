@@ -136,14 +136,14 @@ export class App {
   // --- academy ---
   async begin(kind, id, item, step, canvas = {}) {
     this.leaveGallery(); this.voice.stop(); this.session?.dispose(); this.session = null; const saved = this.projects.find((p) => p.lesson === `${kind}:${id}` && !p.finished && step); if (saved) await this.openProject(saved.id, false); else await this.newPainting({ aspect: item.aspect || 4 / 3, name: item.title, collection: kind === 'project' ? 'Guided paintings' : 'Academy', lesson: `${kind}:${id}`, ...canvas });
-    this.session = new Session(this, kind, id, item, step || 0); this.nav.stack = [this.pages.home, this.session.page]; this.nav.refresh(); this.desktop.setView('lesson'); this.xr.showPanel();
+    this.session = new Session(this, kind, id, item, step || 0); this.nav.stack = [this.pages.home, this.session.page]; this.nav.refresh(); this.desktop.view = 'lesson'; this.frameLesson(); this.xr.showPanel();
   }
   startLesson(id, step) { const l = lessonById(id); return this.begin(l.program === 'A' ? 'tutorial' : 'lesson', id, l, step); }
   startProject(id, step) { return this.begin('project', id, scenes[id], step, { ground: '#f3ead8' }); }
   startPractice(id) { return this.begin('practice', id, PRACTICE.find((p) => p.id === id), 0); }
   startChallenge() { const c = challengeFor(); return this.begin('challenge', c.id, c, 0); }
-  startKey(k, step) { const r = resolve(k); if (!r) return undefined; return r.kind === 'practice' ? this.startPractice(r.item.id) : r.kind === 'project' ? this.startProject(r.id, step) : this.startLesson(r.item.id, step); }
-  continueAcademy() { const l = this.progress.p.last; return this.startKey(l?.key || this.progress.next, l?.step || 0); }
+  startKey(k, step) { const r = resolve(k); if (!r) return undefined; return r.kind === 'challenge' ? this.begin('challenge', r.item.id, r.item, 0) : r.kind === 'practice' ? this.startPractice(r.item.id) : r.kind === 'project' ? this.startProject(r.id, step) : this.startLesson(r.item.id, step); }
+  continueAcademy() { const l = this.progress.p.last, ok = resolve(l?.key); return this.startKey(ok ? l.key : this.progress.next, ok ? l.step || 0 : 0); }
   restartSession() { const s = this.session; if (s) this.begin(s.kind, s.id, s.item, 0, { ground: this.meta.ground }); }
   async endSession(to = 'learn') { this.session?.dispose(); this.session = null; await this.autosave(true); this.nav.stack = [this.pages.home, this.pages[to]]; if (to === 'gallery') this.openGallery(); this.nav.refresh(); this.desktop.setView('studio'); }
 
@@ -158,7 +158,8 @@ export class App {
   // --- view, feedback ---
   recenter() { if (this.inXR) this.xr.recenter(); else this.desktop.setView('studio'); this.bus.emit('recenter'); }
   resetWorkspace() { this.ws.reset(); this.ws.root.position.set(0, 0, 0); this.ws.root.rotation.set(0, 0, 0); this.recenter(); this.relight(); this.persist(); }
-  frameLesson() {}
+  /** Keep the demonstration board in view while it is up, and use the whole view for the canvas otherwise. */
+  frameLesson() { const d = this.desktop; if (d && (d.view === 'lesson' || d.view === 'studio')) d.setView(this.ws.demo.group.visible ? 'lesson' : 'studio'); }
   toast(t, ms = 3200) { const e = this.dom.toast; if (e) { e.textContent = t; e.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => e.classList.remove('on'), ms); } this.xr?.caption(t, ms); }
   subtitle(t) { const e = this.dom.sub; if (e) { e.textContent = t; e.classList.toggle('on', !!t); clearTimeout(this.stt); if (t) this.stt = setTimeout(() => e.classList.remove('on'), 2500 + t.length * 75); } if (t && this.inXR && !this.panel.visible) this.xr.caption(t, 2500 + t.length * 75); }
   hud() { this.desktop?.hud(); }

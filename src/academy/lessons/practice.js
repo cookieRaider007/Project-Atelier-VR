@@ -11,7 +11,7 @@ export const PRACTICE = [
   P('thin', 'Thin lines', 'brush', 120, 'Use a liner and very light pressure.', ['liner'], rows(8, (y) => l('liner', 0.005, B, 0.15, y, 0.85, y, { p: 0.4 })), { path: 0.025, strokes: { n: 8, tool: 'liner' } }),
   P('thick', 'Thick strokes', 'texture', 120, 'Load the brush fully and lay down five thick strokes. Reload each time.', ['bright', 'bristle'], rows(5, (y) => l('bright', 0.06, B, 0.15, y, 0.85, y, { p: 0.7, load: 1 })), { thick: true, strokes: { n: 5 } }),
   P('rotation', 'Brush rotation', 'brush', 120, 'Turn a flat brush while you move, so the stroke goes from wide to thin and back.', ['flat'], rows(3, (y) => s('flat', 0.06, B, [[0.12, y], [0.35, y - 0.05], [0.6, y + 0.05], [0.88, y]], { p: 0.5, ang: 30 })), { strokes: { n: 3, rotate: true } }),
-  P('match', 'Color matching', 'color', 240, 'Mix a color that matches the target patch, and paint it on the canvas.', ['filbert', 'knife'], [], { target: true }, { random: true }),
+  P('match', 'Color matching', 'color', 240, 'Mix a color that matches the target patch, and paint it on the canvas.', ['filbert', 'knife'], [], { target: true, random: true }),
   P('gradient', 'Gradient creation', 'color', 180, 'Blend smoothly from dark at the top to light at the bottom.', ['landscape', 'blender'], [], { cover: 0.55, grad: 'y' }),
   P('blend', 'Blending', 'color', 150, 'Paint two colors side by side and remove the seam between them.', ['filbert', 'blender'], [], { cover: 0.2, smooth: true }),
   P('edges', 'Edge control', 'light', 180, 'Paint a shape with one crisp side and one soft side.', ['flat', 'blender'], [], { cover: 0.08, edges: true }),

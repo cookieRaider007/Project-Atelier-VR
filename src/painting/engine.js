@@ -116,7 +116,7 @@ export class PaintEngine {
     const ox = Math.max(0, Math.floor(x0 - m)), oy = Math.max(0, Math.floor(y0 - m)), w = Math.min(this.scratchSize, Math.min(s.w, Math.ceil(x1 + m)) - ox), h = Math.min(this.scratchSize, Math.min(s.h, Math.ceil(y1 + m)) - oy);
     this.copyRect(s, ox, oy, this.scratch, 0, 0, w, h);
     const u = { ...this.src(this.scratch), uP: brush.tex[0], uV: brush.tex[1], uNoise: this.noise, uGrainTex: d.grainTex, uGrainScale: d.grainScale, uOrg: [ox, oy], uScratch: [w, h],
-      uC: [d.x, d.y], uAx: d.ax, uHalf: d.half, uMove: d.move, uShape: d.shape, uPress: d.press, uRate: d.rate, uBris: d.bris, uKnife: d.knife, uSpread: d.spread, uInk: d.ink, uGround: d.ground, uSel: d.sel || [0, 0, 1, 1], uSelKind: d.sel ? d.selKind : 0 };
+      uC: [d.x, d.y], uAx: d.ax, uHalf: d.half, uMove: d.move, uShape: d.shape, uPress: d.press, uRate: d.rate, uBris: d.bris, uKnife: d.knife, uSpread: d.spread, uFill: d.fill || 0, uInk: d.ink, uGround: d.ground, uSel: d.sel || [0, 0, 1, 1], uSelKind: d.sel ? d.selKind : 0 };
     this.run('dab', s, [x0, y0, x1 - x0, y1 - y0], u);
     if (d.knife[0] < 1.5) {
       const t = this.brushTmp; this.run('brush', t, [0, 0, BRUSH_RES, BRUSH_RES], u);

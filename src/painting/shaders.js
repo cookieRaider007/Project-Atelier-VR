@@ -105,7 +105,7 @@ void main(){
 }`,
 
   brush: HEAD + CONTACT + `
-uniform vec2 uScratch; uniform float uSpread; layout(location=0) out vec4 oP; layout(location=1) out vec4 oV;
+uniform vec2 uScratch; uniform float uSpread,uFill; layout(location=0) out vec4 oP; layout(location=1) out vec4 oV;
 void main(){
   vec2 uv=gl_FragCoord.xy/64., l=uv*2.-1.; ivec2 ip=ivec2(gl_FragCoord.xy); vec4 P=texelFetch(uP,ip,0); float vb=texelFetch(uV,ip,0).r;
   float t=1./64.; vec4 bp=(texture(uP,uv+vec2(t,0.))+texture(uP,uv-vec2(t,0.))+texture(uP,uv+vec2(0.,t))+texture(uP,uv-vec2(0.,t)))*.25;
@@ -116,6 +116,9 @@ void main(){
   if(!inside){ oP=P; oV=vec4(vb,0.,0.,1.); return; }
   vec2 suv=sp/vec2(textureSize(sA,0)); vec4 A=texture(sA,suv),C=texture(sC,suv);
   float c=contact(l,px,C,vb,br); Ex e=exchange(c,br,vb,C.r);
+  if(uFill>.5&&C.r>.02){ // on the palette bristles soak up paint quickly and turn over towards the pile's colour
+    float k=clamp(uRate.y*c*3.,0.,.9)*smoothstep(.02,.5,C.r), full=uBris.z*min(1.,C.r*.55), v=mix(vb,max(vb,full),k); vec4 mine=vb>1e-3?P/vb:A/C.r; oP=mix(mine,A/C.r,vb>1e-3?k:1.)*v; oV=vec4(v,0.,0.,1.); return; }
+  if(uFill>.5) e.dep*=.3; // rubbing beside the pile leaves less behind than a stroke does
   oP=max(P*(1.-e.dep)+A*e.pick,0.); oV=vec4(max(vb*(1.-e.dep)+C.r*e.pick,0.),0.,0.,1.);
 }`,
 
